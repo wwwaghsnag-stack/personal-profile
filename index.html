@@ -1,0 +1,2409 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بروفايل شخصي (Portfolio) | واجهة إنستغرام داخل إطار آيفون + نار يمين وماء يسار كثيف خلف الدائرة + Firebase Realtime</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0a0c;
+      --bg-glow-1: rgba(56, 189, 248, 0.11);
+      --bg-glow-2: rgba(168, 85, 247, 0.1);
+      --bg-glow-3: rgba(16, 185, 129, 0.07);
+      --surface: rgba(255, 255, 255, 0.04);
+      --surface-strong: rgba(255, 255, 255, 0.065);
+      --drawer-bg: rgba(12, 13, 18, 0.94);
+      --chrome-bg: rgba(10, 10, 12, 0.72);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-hover: rgba(56, 189, 248, 0.42);
+      --accent: #38bdf8;
+      --accent-2: #a855f7;
+      --ig-grad: linear-gradient(45deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --avatar-inner-bg: #0d0e13;
+      --phone-shell-bg: linear-gradient(155deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 45%, rgba(225, 48, 108, 0.16));
+      --phone-screen-bg: #08090c;
+      --blur: blur(16px);
+
+      /* إحداثيات ولون الإنارة التفاعلية مع حركة الماوس */
+      --mouse-x: 50vw;
+      --mouse-y: 50vh;
+      --spot-hue-1: 198deg;
+      --spot-hue-2: 285deg;
+      --spot-hue-3: 336deg;
+      --spot-intensity: 1;
+      --spot-blend: screen;
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --bg-glow-1: rgba(2, 132, 199, 0.12);
+      --bg-glow-2: rgba(124, 58, 237, 0.09);
+      --bg-glow-3: rgba(5, 150, 105, 0.08);
+      --surface: rgba(255, 255, 255, 0.78);
+      --surface-strong: rgba(255, 255, 255, 0.94);
+      --drawer-bg: rgba(248, 250, 252, 0.96);
+      --chrome-bg: rgba(244, 246, 251, 0.78);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-hover: rgba(2, 132, 199, 0.45);
+      --accent: #0284c7;
+      --accent-2: #7c3aed;
+      --accent-soft: rgba(2, 132, 199, 0.14);
+      --text: #0f172a;
+      --muted: #475569;
+      --avatar-inner-bg: #ffffff;
+      --phone-shell-bg: linear-gradient(155deg, rgba(15, 23, 42, 0.22), rgba(255, 255, 255, 0.82) 45%, rgba(225, 48, 108, 0.2));
+      --phone-screen-bg: #ffffff;
+      --spot-blend: multiply;
+    }
+
+    *, *::before, *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: "Cairo", system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 14% 16%, var(--bg-glow-1), transparent 40%),
+        radial-gradient(circle at 86% 22%, var(--bg-glow-2), transparent 42%),
+        radial-gradient(circle at 50% 88%, var(--bg-glow-3), transparent 45%);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-x: hidden;
+      line-height: 1.7;
+      transition: background-color 0.35s ease, color 0.3s ease;
+    }
+
+    /* طبقة الإنارة الملونة التفاعلية مع حركة الماوس */
+    .mouse-ambient-light {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 2;
+      mix-blend-mode: var(--spot-blend);
+      opacity: var(--spot-intensity);
+      transition: opacity 0.25s ease;
+      contain: layout style;
+    }
+
+    .mouse-spot-core {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 620px;
+      height: 620px;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(-999px, -999px, 0) translate(-50%, -50%) scale(1);
+      background:
+        radial-gradient(circle at 38% 38%, hsla(var(--spot-hue-1), 96%, 62%, 0.34), transparent 52%),
+        radial-gradient(circle at 68% 62%, hsla(var(--spot-hue-2), 92%, 60%, 0.26), transparent 62%),
+        radial-gradient(circle at 50% 50%, hsla(var(--spot-hue-3), 90%, 58%, 0.16), transparent 74%);
+      filter: blur(28px);
+      transition: transform 0.08s linear;
+    }
+
+    .mouse-spot-halo {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 880px;
+      height: 880px;
+      border-radius: 50%;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(-999px, -999px, 0) translate(-50%, -50%);
+      background:
+        radial-gradient(circle, hsla(var(--spot-hue-2), 95%, 58%, 0.16) 0%, hsla(var(--spot-hue-1), 90%, 55%, 0.08) 45%, transparent 72%);
+      filter: blur(46px);
+    }
+
+    .mouse-ambient-light.is-hidden {
+      opacity: 0;
+    }
+
+    /* طبقة النار (يمين) والماء (يسار) الكثيفة خلف الدائرة الخارجية (z-index: 9998 < ring z-index: 10000) */
+    #elemental-fx-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9998;
+      transition: opacity 0.25s ease;
+    }
+
+    #elemental-fx-canvas.is-hidden {
+      opacity: 0;
+    }
+
+    /* إخفاء مؤشر النظام الافتراضي على الشاشات الكبيرة ذات المؤشر الدقيق */
+    @media (hover: hover) and (pointer: fine) and (min-width: 769px) {
+      html, body, button, a, .glass-card, .blend-target, input[type="range"] {
+        cursor: none !important;
+      }
+    }
+
+    /* 1. النقطة المركزية البيضاء: تتبع فوري عبر translate3d و will-change */
+    .cursor-dot {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px rgba(255, 255, 255, 0.75);
+      pointer-events: none;
+      z-index: 10001;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      contain: layout style;
+    }
+
+    /* 2. الدائرة الخارجية: تتبع ناعم عبر LERP في requestAnimationFrame + mix-blend-mode: difference */
+    .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      background: rgba(255, 255, 255, 0.06);
+      mix-blend-mode: difference;
+      pointer-events: none;
+      z-index: 10000;
+      display: grid;
+      place-items: center;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0) translate(-50%, -50%) scale(1);
+      transition:
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.25s ease,
+        border-color 0.25s ease;
+      contain: layout style;
+    }
+
+    .cursor-ring span {
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .cursor-ring.active-btn {
+      width: 66px;
+      height: 66px;
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .cursor-ring.active-card {
+      width: 82px;
+      height: 82px;
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .cursor-ring.active-card span {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .cursor-dot.active-card {
+      opacity: 0;
+    }
+
+    .cursor-ring.active-blend {
+      width: 96px;
+      height: 96px;
+      background: #ffffff;
+      border-color: #ffffff;
+    }
+
+    .cursor-dot.active-blend {
+      opacity: 0;
+    }
+
+    /* مؤشرات المستخدمين المتصلين عبر Realtime Database */
+    #remote-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9000;
+      contain: layout style;
+    }
+
+    .remote-item {
+      position: fixed;
+      top: 0;
+      left: 0;
+      will-change: transform;
+      transform: translate3d(-100px, -100px, 0);
+    }
+
+    .remote-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      transform: translate(-50%, -50%);
+    }
+
+    .remote-label {
+      margin-top: 6px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      color: #0a0a0c;
+      white-space: nowrap;
+      transform: translate(-50%, 0);
+    }
+
+    /* الشريط العلوي والسفلي للصفحة */
+    header, footer {
+      position: relative;
+      z-index: 10;
+      padding: 16px 28px;
+      border-color: var(--border);
+      background: var(--chrome-bg);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      transition: background-color 0.3s ease, border-color 0.3s ease;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 8000;
+      border-bottom: 1px solid var(--border);
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    header h1 {
+      font-size: 1.05rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border);
+    }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .badge {
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: var(--blur);
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .badge strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    /* اللوحة الجانبية للتنقل والإعدادات (Slide-out Drawer) */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.56);
+      backdrop-filter: blur(4px);
+      z-index: 9400;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease;
+    }
+
+    .drawer-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .settings-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(350px, 90vw);
+      height: 100dvh;
+      z-index: 9500;
+      background: var(--drawer-bg);
+      border-left: 1px solid var(--border);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+      overflow-y: auto;
+      transform: translate3d(100%, 0, 0);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+      box-shadow: -16px 0 40px rgba(0, 0, 0, 0.28);
+    }
+
+    .settings-drawer.open {
+      transform: translate3d(0, 0, 0);
+    }
+
+    .drawer-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .drawer-top h2 {
+      font-size: 1.05rem;
+      font-weight: 800;
+    }
+
+    .drawer-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+    }
+
+    .drawer-section {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .drawer-section-title {
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .drawer-nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .drawer-nav-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      text-decoration: none;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .drawer-nav-item:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-strong);
+      transform: translate3d(-3px, 0, 0);
+    }
+
+    .theme-segmented {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 5px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .theme-option {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.85rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    }
+
+    .theme-option.is-selected {
+      background: var(--accent-soft);
+      color: var(--text);
+      border-color: var(--border-hover);
+    }
+
+    .drawer-setting-card {
+      padding: 14px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .toggle-switch {
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(148, 163, 184, 0.25);
+      position: relative;
+      transition: background-color 0.22s ease, border-color 0.22s ease;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .toggle-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      right: 2px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toggle-switch.active::after {
+      transform: translate3d(-20px, 0, 0);
+    }
+
+    /* الحاوية الرئيسية وإطار الآيفون بتصميم إنستغرام */
+    main {
+      position: relative;
+      z-index: 6;
+      max-width: 1060px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 40px 24px 64px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 44px;
+    }
+
+    .iphone-frame {
+      width: 100%;
+      max-width: 440px;
+      border-radius: 52px;
+      padding: 11px;
+      background: var(--phone-shell-bg);
+      box-shadow:
+        0 28px 70px rgba(0, 0, 0, 0.45),
+        0 0 42px hsla(var(--spot-hue-1), 90%, 58%, 0.14),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+      position: relative;
+      transition: background 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .iphone-screen {
+      width: 100%;
+      border-radius: 42px;
+      background-color: var(--phone-screen-bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, var(--bg-glow-1), transparent 44%),
+        radial-gradient(circle at 86% 24%, var(--bg-glow-2), transparent 46%),
+        radial-gradient(circle at 50% 92%, var(--bg-glow-3), transparent 48%);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 12px 14px 20px;
+      transition: background-color 0.35s ease, border-color 0.3s ease;
+    }
+
+    /* شريط الحالة العلوي والجزيرة الديناميكية (Dynamic Island) */
+    .ios-top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 6px 2px;
+      direction: ltr;
+    }
+
+    .ios-time {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: var(--text);
+      min-width: 42px;
+    }
+
+    .dynamic-island {
+      height: 28px;
+      min-width: 112px;
+      padding: 0 12px;
+      border-radius: 999px;
+      background: #050608;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .island-camera {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #22d3ee, #0f172a 70%);
+      box-shadow: inset 0 0 2px rgba(255, 255, 255, 0.5);
+    }
+
+    .island-pulse {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .ios-signal {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .ios-battery {
+      width: 21px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1.5px solid var(--text);
+      padding: 1.5px;
+      display: inline-flex;
+      align-items: center;
+      position: relative;
+    }
+
+    .ios-battery::after {
+      content: "";
+      position: absolute;
+      right: -3.5px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 2px;
+      height: 5px;
+      border-radius: 0 2px 2px 0;
+      background: var(--text);
+    }
+
+    .ios-battery-fill {
+      width: 100%;
+      height: 100%;
+      border-radius: 1.5px;
+      background: #10b981;
+    }
+
+    /* شريط إنستغرام العلوي داخل الموبايل: اسم الحساب + زر الليل/النهار + الخطوط الثلاثة */
+    .ig-appbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 4px 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ig-handle-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .ig-handle {
+      font-size: 1.02rem;
+      font-weight: 800;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ig-verified {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #0095f6;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .ig-top-controls {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .ig-theme-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .ig-theme-pill:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-strong);
+    }
+
+    .ig-hamburger-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .ig-hamburger-btn:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-strong);
+    }
+
+    .hamburger-lines {
+      width: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 3.5px;
+    }
+
+    .hamburger-lines span {
+      display: block;
+      height: 1.8px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--text);
+    }
+
+    .iphone-sections {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* هيدر بروفايل إنستغرام (ستوري + عداد منشورات/متابعين/متابَعين) */
+    .ig-profile-header {
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .ig-profile-top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    /* إطار ستوري إنستغرام المتدرج */
+    .avatar-frame {
+      width: 82px;
+      height: 82px;
+      border-radius: 50%;
+      padding: 3px;
+      background: var(--ig-grad);
+      box-shadow: 0 8px 24px rgba(220, 39, 67, 0.2);
+      flex-shrink: 0;
+    }
+
+    .avatar-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: var(--avatar-inner-bg);
+      border: 2.5px solid var(--phone-screen-bg);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      color: var(--text);
+      transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+    }
+
+    .ig-stats-row {
+      flex: 1;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .ig-stat-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1px;
+    }
+
+    .ig-stat-num {
+      font-size: 0.98rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.25;
+    }
+
+    .ig-stat-txt {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .ig-bio-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      text-align: right;
+    }
+
+    .ig-bio-top-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* شارة حالة: متاح للمشاريع */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #10b981;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+
+    html[data-theme="dark"] .status-badge {
+      color: #6ee7b7;
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 8px #10b981;
+    }
+
+    .hero-title {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 12px;
+      font-size: clamp(1.12rem, 3.8vw, 1.32rem);
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      max-width: 100%;
+      font-size: 0.86rem;
+    }
+
+    /* أبرز القصص (Highlights) بأسلوب إنستغرام */
+    .ig-highlights {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      overflow-x: auto;
+      padding-top: 4px;
+      scrollbar-width: none;
+    }
+
+    .ig-highlights::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ig-highlight-chip {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .ig-highlight-ring {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      display: grid;
+      place-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--accent);
+    }
+
+    .ig-highlight-label {
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 2px;
+      width: 100%;
+    }
+
+    /* الأزرار المغناطيسية: الإزاحة تُدار في requestAnimationFrame عبر translate3d */
+    .magnetic {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 10px;
+      flex: 1 1 120px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .demo-btn {
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+
+    .demo-btn:hover {
+      border-color: #c084fc;
+      background: rgba(168, 85, 247, 0.18);
+    }
+
+    .explore-link {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .explore-link:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* واجهة المعلومات الاحترافية (Info Overview & Specs) */
+    .info-panel {
+      padding: 18px 14px;
+      border-radius: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-tile {
+      padding: 11px 12px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: right;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.7rem;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .specs-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .spec-box {
+      text-align: right;
+    }
+
+    .spec-box h3 {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+      color: var(--text);
+    }
+
+    .spec-box p {
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    /* شريط تبويب شبكة إنستغرام وأقسام المهارات والأعمال */
+    .ig-grid-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .ig-grid-tab {
+      padding: 9px 6px;
+      text-align: center;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 2px solid transparent;
+    }
+
+    .ig-grid-tab.active {
+      color: var(--text);
+      border-bottom-color: var(--text);
+    }
+
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .section-head h2 {
+      font-size: 1.08rem;
+      font-weight: 800;
+    }
+
+    .section-head span {
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .card {
+      padding: 16px 14px;
+      border-radius: 18px;
+      text-align: right;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    /* ارتفاع خفيف عند التمرير */
+    .card:hover {
+      transform: translate3d(0, -6px, 0);
+    }
+
+    .card-meta {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      margin-bottom: 6px;
+    }
+
+    .card h3 {
+      margin-bottom: 4px;
+      font-size: 0.98rem;
+      font-weight: 700;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+
+    .card-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .tag {
+      font-size: 0.72rem;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+
+    .ios-home-indicator {
+      width: 124px;
+      height: 4.5px;
+      border-radius: 999px;
+      background: var(--text);
+      opacity: 0.35;
+      margin: 4px auto 0;
+    }
+
+    .glass-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      backdrop-filter: var(--blur);
+      -webkit-backdrop-filter: var(--blur);
+      border-radius: 20px;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    .glass-card:hover {
+      border-color: var(--border-hover);
+      background: var(--surface-strong);
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 72px;
+      left: 24px;
+      z-index: 10002;
+      padding: 10px 16px;
+      border-radius: 12px;
+      background: rgba(16, 185, 129, 0.16);
+      border: 1px solid rgba(16, 185, 129, 0.4);
+      backdrop-filter: var(--blur);
+      color: #10b981;
+      font-size: 0.86rem;
+      font-weight: 700;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+
+    html[data-theme="dark"] .toast {
+      color: #ecfdf5;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .control {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    input[type="range"] {
+      accent-color: var(--accent);
+      width: 120px;
+    }
+
+    /* ضبط وملاءمة مقاسات الموبايل للواجهات بدقة */
+    @media (max-width: 768px) {
+      header, footer {
+        padding: 12px 16px;
+        gap: 10px;
+      }
+
+      header h1 {
+        font-size: 0.96rem;
+      }
+
+      .nav-links {
+        display: none;
+      }
+
+      .badges {
+        width: 100%;
+        gap: 6px;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+
+      .badges::-webkit-scrollbar {
+        display: none;
+      }
+
+      .badge {
+        flex-shrink: 0;
+        padding: 4px 10px;
+        font-size: 0.74rem;
+      }
+
+      main {
+        padding: 18px 12px 40px;
+        gap: 24px;
+      }
+
+      .iphone-frame {
+        max-width: 100%;
+        border-radius: 40px;
+        padding: 8px;
+      }
+
+      .iphone-screen {
+        border-radius: 33px;
+        padding: 10px 12px 18px;
+        gap: 14px;
+      }
+
+      .dynamic-island {
+        min-width: 96px;
+        height: 24px;
+      }
+
+      .avatar-frame {
+        width: 72px;
+        height: 72px;
+      }
+
+      .avatar-inner {
+        font-size: 1.2rem;
+      }
+
+      .btns {
+        width: 100%;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .magnetic {
+        width: 100%;
+        min-height: 44px;
+        padding: 10px 14px;
+        font-size: 0.88rem;
+      }
+
+      footer {
+        flex-direction: column;
+        align-items: stretch;
+        text-align: center;
+        font-size: 0.8rem;
+      }
+
+      .control {
+        justify-content: space-between;
+      }
+
+      input[type="range"] {
+        flex: 1;
+        max-width: 150px;
+      }
+
+      .toast {
+        left: 14px;
+        right: 14px;
+        bottom: 84px;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 390px) {
+      .info-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* تعطيل المؤشر المخصص تلقائياً على الهواتف والأجهزة اللوحية أو الشاشات الصغيرة */
+    @media (hover: none), (pointer: coarse), (max-width: 768px) {
+      .cursor-dot, .cursor-ring, .mouse-ambient-light, #elemental-fx-canvas { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- طبقة الإنارة الملونة التفاعلية مع حركة الماوس -->
+  <div class="mouse-ambient-light" id="mouseAmbientLight" aria-hidden="true">
+    <div class="mouse-spot-halo" id="spotHalo"></div>
+    <div class="mouse-spot-core" id="spotCore"></div>
+  </div>
+
+  <!-- طبقة النار (يمين) والماء (يسار) الكثيفة خلف الدائرة الخارجية -->
+  <canvas id="elemental-fx-canvas" aria-hidden="true"></canvas>
+
+  <div class="cursor-dot" id="dot"></div>
+  <div class="cursor-ring" id="ring"><span id="ringLabel">معاينة</span></div>
+  <div id="remote-layer"></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- خلفية اللوحة الجانبية واللوحة نفسها -->
+  <div class="drawer-backdrop" id="drawerBackdrop" aria-hidden="true"></div>
+  <aside class="settings-drawer" id="settingsDrawer" aria-label="لوحة التنقل والإعدادات" aria-hidden="true">
+    <div>
+      <div class="drawer-top">
+        <h2>التنقل والإعدادات</h2>
+        <button type="button" class="drawer-close" id="closeDrawerBtn" aria-label="إغلاق اللوحة">✕</button>
+      </div>
+
+      <div class="drawer-section">
+        <span class="drawer-section-title">الإضاءة (ليلي / نهاري)</span>
+        <div class="theme-segmented" role="group" aria-label="اختيار وضع الإضاءة">
+          <button type="button" class="theme-option is-selected" id="optDark" data-theme-choice="dark">🌙 ليلي</button>
+          <button type="button" class="theme-option" id="optLight" data-theme-choice="light">☀️ نهاري</button>
+        </div>
+      </div>
+
+      <div class="drawer-section">
+        <span class="drawer-section-title">التنقل السريع بين الأقسام</span>
+        <nav class="drawer-nav-list" aria-label="تنقل اللوحة الجانبية">
+          <a class="drawer-nav-item" href="#hero-section"><span>الرئيسية</span><span>←</span></a>
+          <a class="drawer-nav-item" href="#info-overview"><span>الملف والمعلومات</span><span>←</span></a>
+          <a class="drawer-nav-item" href="#showcase"><span>المهارات والأعمال</span><span>←</span></a>
+        </nav>
+      </div>
+
+      <div class="drawer-section">
+        <span class="drawer-section-title">إعدادات الحركة والمزامنة</span>
+        <div class="drawer-setting-card">
+          <div class="drawer-setting-row">
+            <label for="drawerLerpRange">معامل النعومة (Lerp)</label>
+            <strong id="drawerLerpValue">0.15</strong>
+          </div>
+          <input type="range" id="drawerLerpRange" min="0.05" max="0.40" step="0.01" value="0.15" style="width: 100%;" />
+
+          <div class="drawer-setting-row" style="padding-top: 6px; border-top: 1px solid var(--border);">
+            <span>نار يمين وماء يسار مع الماوس</span>
+            <button type="button" class="toggle-switch active" id="toggleFireWater" aria-pressed="true" aria-label="تبديل تأثير النار والماء مع حركة الماوس"></button>
+          </div>
+
+          <div class="drawer-setting-row">
+            <span>الإنارة الملونة مع الماوس</span>
+            <button type="button" class="toggle-switch active" id="toggleAmbientLight" aria-pressed="true" aria-label="تبديل الإنارة الملونة مع حركة الماوس"></button>
+          </div>
+
+          <div class="drawer-setting-row">
+            <span>مؤشرات الزوار الحية</span>
+            <button type="button" class="toggle-switch active" id="toggleRemoteCursors" aria-pressed="true" aria-label="تبديل عرض مؤشرات الزوار"></button>
+          </div>
+
+          <div class="drawer-setting-row">
+            <span>الجذب المغناطيسي للأزرار</span>
+            <button type="button" class="toggle-switch active" id="toggleMagneticBtn" aria-pressed="true" aria-label="تبديل الجذب المغناطيسي"></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="drawer-setting-card">
+      <div class="drawer-setting-row">
+        <span>حالة الاتصال</span>
+        <strong id="drawerDbStatus">اتصال...</strong>
+      </div>
+      <div class="drawer-setting-row">
+        <span>إجمالي النقرات</span>
+        <strong id="drawerClicksStatus">0</strong>
+      </div>
+    </div>
+  </aside>
+
+  <header>
+    <div class="brand-group">
+      <h1>بورتفوليو • واجهات وتجربة مستخدم</h1>
+      <nav class="nav-links" aria-label="أقسام الصفحة">
+        <a class="nav-link" href="#hero-section">الرئيسية</a>
+        <a class="nav-link" href="#info-overview">الملف والمعلومات</a>
+        <a class="nav-link" href="#showcase">المهارات والأعمال</a>
+      </nav>
+    </div>
+
+    <div class="badges">
+      <div class="badge">الإطارات: <strong id="fpsReadout">60 FPS</strong></div>
+      <div class="badge">الحالة: <strong id="dbState">اتصال...</strong></div>
+      <div class="badge">المستخدم: <strong id="userName">—</strong></div>
+      <div class="badge">المتصلون: <strong id="onlineCount">1</strong></div>
+      <div class="badge">النقرات: <strong id="clickCount">0</strong></div>
+    </div>
+  </header>
+
+  <main>
+    <div class="iphone-frame" aria-label="واجهة بروفايل إنستغرام داخل إطار آيفون">
+      <div class="iphone-screen">
+        <div class="ios-top-bar" aria-hidden="true">
+          <span class="ios-time" id="iosClock">12:03</span>
+          <div class="dynamic-island">
+            <span class="island-camera"></span>
+            <span class="island-pulse" id="islandStatusDot"></span>
+          </div>
+          <div class="ios-signal">
+            <span>5G</span>
+            <span class="ios-battery"><span class="ios-battery-fill"></span></span>
+          </div>
+        </div>
+
+        <!-- شريط إنستغرام العلوي داخل إطار الموبايل: زر الليل/النهار + الخطوط الثلاثة -->
+        <div class="ig-appbar">
+          <div class="ig-handle-wrap">
+            <span class="ig-handle">portfolio.ui</span>
+            <span class="ig-verified" title="حساب موثّق">✓</span>
+          </div>
+
+          <div class="ig-top-controls">
+            <button type="button" class="ig-theme-pill" id="quickThemeBtn" aria-label="تبديل الإضاءة الليلية والنهارية">
+              <span id="themeIcon">🌙</span>
+              <span id="themeLabel">ليلي</span>
+            </button>
+            <button type="button" class="ig-hamburger-btn" id="openDrawerBtn" aria-expanded="false" aria-controls="settingsDrawer" aria-label="فتح قائمة الإعدادات">
+              <span class="hamburger-lines" aria-hidden="true">
+                <span></span>
+                <span></span>
+                <span></span>
+              </span>
+            </button>
+          </div>
+        </div>
+
+        <div class="iphone-sections">
+          <section id="hero-section" class="glass-card ig-profile-header">
+            <div class="ig-profile-top">
+              <div class="avatar-frame" aria-hidden="true">
+                <div class="avatar-inner">UI</div>
+              </div>
+
+              <div class="ig-stats-row">
+                <div class="ig-stat-item">
+                  <span class="ig-stat-num">3</span>
+                  <span class="ig-stat-txt">أعمال</span>
+                </div>
+                <div class="ig-stat-item">
+                  <span class="ig-stat-num" id="igOnlineNum">1</span>
+                  <span class="ig-stat-txt">متصل الآن</span>
+                </div>
+                <div class="ig-stat-item">
+                  <span class="ig-stat-num" id="igClicksNum">0</span>
+                  <span class="ig-stat-txt">نقرات</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="ig-bio-block">
+              <div class="ig-bio-top-line">
+                <h2 class="hero-title blend-target" data-kind="blend">أصمم وأبني واجهات رقمية سريعة وتفاعلية</h2>
+                <span class="status-badge">
+                  <span class="status-dot"></span>
+                  متاح للمشاريع
+                </span>
+              </div>
+              <p class="subtitle">
+                مطور واجهات أمامية ومصمم UI/UX أركز على بناء تجارب عربية داكنة سلسة تجمع بين التصميم الزجاجي الدقيق، وحركة المؤشر الانسيابية، والتفاعل اللحظي عبر Firebase Realtime Database.
+              </p>
+            </div>
+
+            <div class="ig-highlights" aria-label="أبرز المحاور">
+              <a class="ig-highlight-chip" href="#hero-section">
+                <span class="ig-highlight-ring">UI</span>
+                <span class="ig-highlight-label">البروفايل</span>
+              </a>
+              <a class="ig-highlight-chip" href="#info-overview">
+                <span class="ig-highlight-ring">60+</span>
+                <span class="ig-highlight-label">المنهجية</span>
+              </a>
+              <a class="ig-highlight-chip" href="#showcase">
+                <span class="ig-highlight-ring">RTDB</span>
+                <span class="ig-highlight-label">الأعمال</span>
+              </a>
+            </div>
+
+            <div class="btns">
+              <a class="magnetic explore-link" data-kind="btn" data-magnet-strength="0.34" data-magnet-radius="90" href="#showcase">استكشاف الأعمال</a>
+              <button class="magnetic demo-btn" data-kind="btn" data-magnet-strength="0.38" data-magnet-radius="95" id="contactBtn">تواصل معي</button>
+            </div>
+          </section>
+
+          <section id="info-overview" class="glass-card info-panel">
+            <div class="section-head" style="margin-bottom: 0;">
+              <h2>بطاقة المعلومات والمنهجية</h2>
+              <span>هندسة واجهات تركز على السرعة والوضوح والتفاعل الحي</span>
+            </div>
+
+            <div class="info-grid">
+              <div class="stat-tile">
+                <span class="stat-label">التخصص الأساسي</span>
+                <span class="stat-value">Frontend &amp; UI/UX</span>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">معدل الحركة المستهدف</span>
+                <span class="stat-value">60 FPS</span>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">لغة الواجهة</span>
+                <span class="stat-value">عربي RTL</span>
+              </div>
+              <div class="stat-tile">
+                <span class="stat-label">التواجد والمشاريع</span>
+                <span class="stat-value">مفتوح للتعاون</span>
+              </div>
+            </div>
+
+            <div class="specs-row">
+              <div class="spec-box">
+                <h3>الهوية البصرية والتكوين</h3>
+                <p>اعتماد خلفية داكنة عميقة (#0a0a0c) مع إضاءة محيطية خافتة، وبطاقات Glassmorphism بحدود دقيقة، وخط Cairo لوضوح القراءة العربية.</p>
+              </div>
+              <div class="spec-box">
+                <h3>التفاعل والحركة والمزامنة</h3>
+                <p>مؤشر مزدوج بنقطة فورية ودائرة Lerp مع mix-blend-mode: difference، وأزرار مغناطيسية، ومزامنة مباشرة عبر Firebase Realtime Database.</p>
+              </div>
+            </div>
+          </section>
+
+          <section id="showcase">
+            <div class="ig-grid-bar" aria-hidden="true">
+              <span class="ig-grid-tab active">الأعمال</span>
+              <span class="ig-grid-tab">التقنيات</span>
+              <span class="ig-grid-tab">التفاعل</span>
+            </div>
+            <div class="section-head">
+              <h2>المهارات والأعمال</h2>
+              <span>3 بطاقات مصغرة بارتفاع خفيف عند التمرير</span>
+            </div>
+            <div class="grid-3">
+              <article class="glass-card card" data-kind="card" data-tag="UI/UX">
+                <div>
+                  <span class="card-meta">تصميم الواجهات</span>
+                  <h3>أنظمة تصميم وتجربة مستخدم</h3>
+                  <p>بناء مكونات زجاجية داكنة متسقة مع تسلسل بصري واضح وتجربة تصفح مريحة باللغة العربية (RTL).</p>
+                </div>
+                <div class="card-tags">
+                  <span class="tag">Glassmorphism</span>
+                  <span class="tag">UI/UX</span>
+                  <span class="tag">RTL</span>
+                </div>
+              </article>
+
+              <article class="glass-card card" data-kind="card" data-tag="60 FPS">
+                <div>
+                  <span class="card-meta">تطوير الواجهات</span>
+                  <h3>حركة انسيابية وأزرار مغناطيسية</h3>
+                  <p>تنفيذ مؤشر Lerp مزدوج الطبقات وأزرار مغناطيسية عبر requestAnimationFrame و translate3d لأداء ثابت.</p>
+                </div>
+                <div class="card-tags">
+                  <span class="tag">Lerp</span>
+                  <span class="tag">Magnetic UI</span>
+                  <span class="tag">60 FPS</span>
+                </div>
+              </article>
+
+              <article class="glass-card card blend-target" data-kind="blend">
+                <div>
+                  <span class="card-meta">تفاعل لحظي</span>
+                  <h3>مزامنة حية عبر Realtime Database</h3>
+                  <p>مشاركة حركة الزوار وعداد النقرات فورياً مع دعم عكس الألوان عند التمرير فوق العناصر المحددة.</p>
+                </div>
+                <div class="card-tags">
+                  <span class="tag">Firebase RTDB</span>
+                  <span class="tag">mix-blend-mode</span>
+                  <span class="tag">Realtime</span>
+                </div>
+              </article>
+            </div>
+          </section>
+        </div>
+
+        <div class="ios-home-indicator" aria-hidden="true"></div>
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="control">
+      <label for="lerpInput">معامل النعومة (Lerp):</label>
+      <input type="range" id="lerpInput" min="0.05" max="0.40" step="0.01" value="0.15" />
+      <strong id="lerpReadout">0.15</strong>
+    </div>
+    <span>Firebase Realtime Database • zzzz-15407</span>
+  </footer>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-analytics.js";
+    import {
+      getDatabase,
+      ref,
+      set,
+      onValue,
+      onDisconnect,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyAjOKtryD5AOoxDeLA1qwf_HPhZGADB2HQ",
+      authDomain: "zzzz-15407.firebaseapp.com",
+      databaseURL: "https://zzzz-15407-default-rtdb.firebaseio.com",
+      projectId: "zzzz-15407",
+      storageBucket: "zzzz-15407.firebasestorage.app",
+      messagingSenderId: "1068697369375",
+      appId: "1:1068697369375:web:48dd34ec56e34358ad4e2a",
+      measurementId: "G-RPW54LF0HJ"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    try { getAnalytics(app); } catch (_) {}
+    const db = getDatabase(app);
+
+    const uid = "session_" + Math.random().toString(36).slice(2, 9);
+    const names = ["أحمد", "سارة", "عمر", "ليلى", "زياد", "نور", "طارق", "مريم"];
+    const colors = ["#38bdf8", "#a855f7", "#10b981", "#f43f5e", "#f59e0b"];
+    const myName = names[Math.floor(Math.random() * names.length)] + "-" + Math.floor(10 + Math.random() * 89);
+    const myColor = colors[Math.floor(Math.random() * colors.length)];
+    document.getElementById("userName").textContent = myName;
+
+    // تحديث ساعة شريط الحالة العلوي في واجهة الآيفون
+    const iosClockEl = document.getElementById("iosClock");
+    function updateIosClock() {
+      if (!iosClockEl) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      iosClockEl.textContent = `${hh}:${mm}`;
+    }
+    updateIosClock();
+    setInterval(updateIosClock, 15000);
+
+    const dot = document.getElementById("dot");
+    const ring = document.getElementById("ring");
+    const ringLabel = document.getElementById("ringLabel");
+    const fpsReadout = document.getElementById("fpsReadout");
+    const toast = document.getElementById("toast");
+    const mouseAmbientLight = document.getElementById("mouseAmbientLight");
+    const spotCore = document.getElementById("spotCore");
+    const spotHalo = document.getElementById("spotHalo");
+    const fxCanvas = document.getElementById("elemental-fx-canvas");
+    const fxCtx = fxCanvas?.getContext("2d");
+
+    let toastTimer = 0;
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+    }
+
+    // إدارة الإضاءة الليلية والنهارية داخل إطار الموبايل ومع حفظ التفضيل محلياً
+    const savedTheme = localStorage.getItem("portfolio_theme");
+    const prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+    let currentTheme = savedTheme === "light" || savedTheme === "dark" ? savedTheme : (prefersLight ? "light" : "dark");
+
+    const themeIcon = document.getElementById("themeIcon");
+    const themeLabel = document.getElementById("themeLabel");
+    const optDark = document.getElementById("optDark");
+    const optLight = document.getElementById("optLight");
+
+    function applyTheme(theme) {
+      currentTheme = theme === "light" ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", currentTheme);
+      localStorage.setItem("portfolio_theme", currentTheme);
+
+      if (currentTheme === "light") {
+        themeIcon.textContent = "☀️";
+        themeLabel.textContent = "نهاري";
+        optLight.classList.add("is-selected");
+        optDark.classList.remove("is-selected");
+      } else {
+        themeIcon.textContent = "🌙";
+        themeLabel.textContent = "ليلي";
+        optDark.classList.add("is-selected");
+        optLight.classList.remove("is-selected");
+      }
+    }
+
+    applyTheme(currentTheme);
+
+    document.getElementById("quickThemeBtn")?.addEventListener("click", () => {
+      applyTheme(currentTheme === "dark" ? "light" : "dark");
+    });
+    optDark?.addEventListener("click", () => applyTheme("dark"));
+    optLight?.addEventListener("click", () => applyTheme("light"));
+
+    // إدارة اللوحة الجانبية للتنقل والإعدادات عبر زر الخطوط الثلاثة
+    const settingsDrawer = document.getElementById("settingsDrawer");
+    const drawerBackdrop = document.getElementById("drawerBackdrop");
+    const openDrawerBtn = document.getElementById("openDrawerBtn");
+    const closeDrawerBtn = document.getElementById("closeDrawerBtn");
+
+    function setDrawerOpen(isOpen) {
+      settingsDrawer.classList.toggle("open", isOpen);
+      drawerBackdrop.classList.toggle("open", isOpen);
+      settingsDrawer.setAttribute("aria-hidden", String(!isOpen));
+      drawerBackdrop.setAttribute("aria-hidden", String(!isOpen));
+      openDrawerBtn?.setAttribute("aria-expanded", String(isOpen));
+    }
+
+    openDrawerBtn?.addEventListener("click", () => setDrawerOpen(true));
+    closeDrawerBtn?.addEventListener("click", () => setDrawerOpen(false));
+    drawerBackdrop?.addEventListener("click", () => setDrawerOpen(false));
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && settingsDrawer.classList.contains("open")) {
+        setDrawerOpen(false);
+      }
+    });
+    settingsDrawer.querySelectorAll(".drawer-nav-item").forEach((link) => {
+      link.addEventListener("click", () => setDrawerOpen(false));
+    });
+
+    // التحقق من دعم المؤشر الدقيق وعدم كونه جهازاً لمسياً أو شاشة صغيرة
+    const pointerMedia = window.matchMedia("(hover: hover) and (pointer: fine) and (min-width: 769px)");
+    let cursorEnabled = pointerMedia.matches;
+
+    function syncCursorMode() {
+      cursorEnabled = pointerMedia.matches;
+      if (!cursorEnabled) {
+        dot.style.opacity = "0";
+        ring.style.opacity = "0";
+        clearCursorStates();
+      } else {
+        dot.style.opacity = "";
+        ring.style.opacity = "";
+      }
+    }
+    pointerMedia.addEventListener("change", syncCursorMode);
+    syncCursorMode();
+
+    let targetX = window.innerWidth / 2;
+    let targetY = window.innerHeight / 2;
+    let ringX = targetX;
+    let ringY = targetY;
+    let haloX = targetX;
+    let haloY = targetY;
+    let spotScale = 1;
+    let targetSpotScale = 1;
+    let hueShift = 0;
+    let lerpFactor = 0.15;
+    let targetScale = 1;
+    let currentScale = 1;
+    let dotDirty = true;
+    let magneticEnabled = true;
+    let remoteCursorsVisible = true;
+    let ambientLightEnabled = true;
+    let fireWaterEnabled = true;
+
+    // إعداد كانفاس النار (يمين) والماء (يسار) الكثيفة والمنسقة خلف الدائرة الخارجية
+    let canvasW = 0;
+    let canvasH = 0;
+    let dpr = 1;
+    function resizeFxCanvas() {
+      if (!fxCanvas || !fxCtx) return;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = window.innerWidth;
+      canvasH = window.innerHeight;
+      fxCanvas.width = Math.floor(canvasW * dpr);
+      fxCanvas.height = Math.floor(canvasH * dpr);
+      fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    resizeFxCanvas();
+    window.addEventListener("resize", resizeFxCanvas, { passive: true });
+
+    const fireParticles = [];
+    const waterParticles = [];
+    const MAX_FIRE = 190;
+    const MAX_WATER = 190;
+    let lastMoveTime = performance.now();
+    let smoothVx = 0;
+    let smoothVy = 0;
+    let auraX = targetX;
+    let auraY = targetY;
+    let auraFire = 0;
+    let auraWater = 0;
+
+    function spawnFireParticle(x, y, vx, vy, burst = 1) {
+      if (fireParticles.length >= MAX_FIRE) fireParticles.shift();
+      const speed = Math.hypot(vx, vy);
+      const angle = (Math.random() - 0.5) * 0.9;
+      const spread = (1.2 + Math.random() * 2.2) * burst;
+      fireParticles.push({
+        x: x + (Math.random() - 0.5) * 26,
+        y: y + (Math.random() - 0.5) * 24,
+        vx: vx * 0.28 + Math.sin(angle) * spread + 0.55,
+        vy: -1.8 - Math.random() * 3.4 * burst - Math.min(2.8, speed * 0.06),
+        radius: (11 + Math.random() * 17) * burst,
+        life: 1,
+        decay: 0.017 + Math.random() * 0.013,
+        hue: 12 + Math.random() * 28,
+        turbulence: (Math.random() - 0.5) * 0.22
+      });
+    }
+
+    function spawnWaterParticle(x, y, vx, vy, burst = 1) {
+      if (waterParticles.length >= MAX_WATER) waterParticles.shift();
+      const speed = Math.hypot(vx, vy);
+      const angle = (Math.random() - 0.5) * 1.1;
+      const spread = (1.3 + Math.random() * 2.3) * burst;
+      waterParticles.push({
+        x: x + (Math.random() - 0.5) * 28,
+        y: y + (Math.random() - 0.5) * 24,
+        vx: vx * 0.28 + Math.cos(angle) * spread * (Math.random() > 0.5 ? 1 : -1) - 0.55,
+        vy: 0.85 + Math.random() * 2.2 + Math.min(2.4, speed * 0.05),
+        radius: (12 + Math.random() * 17) * burst,
+        life: 1,
+        decay: 0.015 + Math.random() * 0.012,
+        phase: Math.random() * Math.PI * 2,
+        droplet: Math.random() > 0.45
+      });
+    }
+
+    function updateAndDrawElementalFx(now, frameRatio) {
+      if (!fxCanvas || !fxCtx) return;
+      fxCtx.clearRect(0, 0, canvasW, canvasH);
+      if (!fireWaterEnabled || !cursorEnabled) {
+        fireParticles.length = 0;
+        waterParticles.length = 0;
+        auraFire = 0;
+        auraWater = 0;
+        return;
+      }
+
+      // تتبع مركز الدائرة بنعومة لتشكيل هالة كثيفة خلف الدائرة مباشرة
+      auraX += (ringX - auraX) * (1 - Math.pow(1 - 0.24, frameRatio));
+      auraY += (ringY - auraY) * (1 - Math.pow(1 - 0.24, frameRatio));
+
+      if (now - lastMoveTime < 170) {
+        if (smoothVx > 0.75) {
+          const intensity = Math.min(1.5, 0.55 + Math.abs(smoothVx) * 0.09);
+          auraFire += (intensity - auraFire) * (1 - Math.pow(1 - 0.22, frameRatio));
+          auraWater *= Math.pow(0.84, frameRatio);
+          const count = smoothVx > 6 ? 5 : 3;
+          for (let i = 0; i < count; i++) {
+            spawnFireParticle(auraX, auraY, smoothVx, smoothVy, 1.08);
+          }
+        } else if (smoothVx < -0.75) {
+          const intensity = Math.min(1.5, 0.55 + Math.abs(smoothVx) * 0.09);
+          auraWater += (intensity - auraWater) * (1 - Math.pow(1 - 0.22, frameRatio));
+          auraFire *= Math.pow(0.84, frameRatio);
+          const count = Math.abs(smoothVx) > 6 ? 5 : 3;
+          for (let i = 0; i < count; i++) {
+            spawnWaterParticle(auraX, auraY, smoothVx, smoothVy, 1.08);
+          }
+        } else {
+          auraFire *= Math.pow(0.88, frameRatio);
+          auraWater *= Math.pow(0.88, frameRatio);
+        }
+      } else {
+        auraFire *= Math.pow(0.88, frameRatio);
+        auraWater *= Math.pow(0.88, frameRatio);
+      }
+
+      // هالة نار كثيفة خلف الدائرة عند الاتجاه يميناً
+      if (auraFire > 0.02) {
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = currentTheme === "dark" ? "lighter" : "source-over";
+        const rFire = (56 + auraFire * 24) * currentScale;
+        const gFire = fxCtx.createRadialGradient(auraX + 8, auraY, 4, auraX + 8, auraY, rFire);
+        gFire.addColorStop(0, `rgba(255, 240, 175, ${Math.min(0.68, auraFire * 0.45)})`);
+        gFire.addColorStop(0.4, `rgba(255, 118, 26, ${Math.min(0.62, auraFire * 0.42)})`);
+        gFire.addColorStop(0.75, `rgba(220, 38, 38, ${Math.min(0.35, auraFire * 0.24)})`);
+        gFire.addColorStop(1, "rgba(220, 38, 38, 0)");
+        fxCtx.fillStyle = gFire;
+        fxCtx.beginPath();
+        fxCtx.arc(auraX + 8, auraY, rFire, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.restore();
+      }
+
+      // هالة ماء كثيفة خلف الدائرة عند الاتجاه يساراً
+      if (auraWater > 0.02) {
+        fxCtx.save();
+        fxCtx.globalCompositeOperation = currentTheme === "dark" ? "screen" : "source-over";
+        const rWater = (58 + auraWater * 24) * currentScale;
+        const gWater = fxCtx.createRadialGradient(auraX - 8, auraY, 4, auraX - 8, auraY, rWater);
+        gWater.addColorStop(0, `rgba(224, 242, 254, ${Math.min(0.68, auraWater * 0.44)})`);
+        gWater.addColorStop(0.45, `rgba(14, 165, 233, ${Math.min(0.6, auraWater * 0.4)})`);
+        gWater.addColorStop(0.78, `rgba(37, 99, 235, ${Math.min(0.34, auraWater * 0.22)})`);
+        gWater.addColorStop(1, "rgba(37, 99, 235, 0)");
+        fxCtx.fillStyle = gWater;
+        fxCtx.beginPath();
+        fxCtx.arc(auraX - 8, auraY, rWater, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.restore();
+      }
+
+      // رسم وتحديث جسيمات النار الكثيفة (اليمين)
+      fxCtx.save();
+      fxCtx.globalCompositeOperation = currentTheme === "dark" ? "lighter" : "source-over";
+      for (let i = fireParticles.length - 1; i >= 0; i--) {
+        const p = fireParticles[i];
+        p.vx += p.turbulence * frameRatio;
+        p.x += p.vx * frameRatio;
+        p.y += p.vy * frameRatio;
+        p.vx *= Math.pow(0.955, frameRatio);
+        p.vy -= 0.055 * frameRatio;
+        p.radius *= Math.pow(0.974, frameRatio);
+        p.life -= p.decay * frameRatio;
+
+        if (p.life <= 0 || p.radius <= 0.8) {
+          fireParticles.splice(i, 1);
+          continue;
+        }
+
+        const alpha = Math.max(0, p.life);
+        const grad = fxCtx.createRadialGradient(p.x, p.y, 0, p.x, p.y, p.radius);
+        grad.addColorStop(0, `hsla(${p.hue + 24}, 100%, 76%, ${Math.min(0.96, alpha * 0.96)})`);
+        grad.addColorStop(0.48, `hsla(${p.hue}, 98%, 55%, ${Math.min(0.84, alpha * 0.78)})`);
+        grad.addColorStop(1, `hsla(${p.hue - 8}, 95%, 42%, 0)`);
+
+        fxCtx.fillStyle = grad;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.restore();
+
+      // رسم وتحديث جسيمات الماء الكثيفة (اليسار)
+      fxCtx.save();
+      fxCtx.globalCompositeOperation = currentTheme === "dark" ? "screen" : "source-over";
+      for (let i = waterParticles.length - 1; i >= 0; i--) {
+        const p = waterParticles[i];
+        p.x += (p.vx + Math.sin(now * 0.009 + p.phase) * 0.75) * frameRatio;
+        p.y += p.vy * frameRatio;
+        p.vx *= Math.pow(0.962, frameRatio);
+        p.vy += 0.05 * frameRatio;
+        p.life -= p.decay * frameRatio;
+
+        if (p.life <= 0 || p.radius <= 0.8) {
+          waterParticles.splice(i, 1);
+          continue;
+        }
+
+        const alpha = Math.max(0, p.life);
+        const grad = fxCtx.createRadialGradient(p.x, p.y, p.radius * 0.12, p.x, p.y, p.radius);
+        grad.addColorStop(0, `rgba(224, 242, 254, ${Math.min(0.94, alpha * 0.92)})`);
+        grad.addColorStop(0.52, `rgba(14, 165, 233, ${Math.min(0.8, alpha * 0.72)})`);
+        grad.addColorStop(1, `rgba(2, 132, 199, 0)`);
+
+        fxCtx.fillStyle = grad;
+        fxCtx.beginPath();
+        fxCtx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        fxCtx.fill();
+
+        if (p.droplet && alpha > 0.22) {
+          fxCtx.strokeStyle = `rgba(224, 242, 254, ${alpha * 0.82})`;
+          fxCtx.lineWidth = 1.4;
+          fxCtx.beginPath();
+          fxCtx.arc(p.x, p.y, p.radius * 0.64, -0.45, 1.35);
+          fxCtx.stroke();
+        }
+      }
+      fxCtx.restore();
+    }
+
+    // إعداد الأزرار المغناطيسية: جذب ناعم عند الاقتراب وعودة سلسة عند الابتعاد عبر Lerp
+    const magneticItems = Array.from(document.querySelectorAll(".magnetic")).map((el) => ({
+      el,
+      x: 0,
+      y: 0,
+      tx: 0,
+      ty: 0,
+      strength: parseFloat(el.dataset.magnetStrength || "0.35"),
+      radius: parseFloat(el.dataset.magnetRadius || "90")
+    }));
+
+    function updateMagneticTargets(mx, my) {
+      if (!cursorEnabled || !magneticEnabled) {
+        magneticItems.forEach((m) => {
+          m.tx = 0;
+          m.ty = 0;
+        });
+        return;
+      }
+
+      magneticItems.forEach((m) => {
+        const rect = m.el.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = mx - cx;
+        const dy = my - cy;
+        const dist = Math.hypot(dx, dy);
+        const reach = Math.max(rect.width, rect.height) * 0.5 + m.radius;
+
+        if (dist < reach) {
+          const falloff = 1 - dist / reach;
+          m.tx = dx * m.strength * (0.55 + 0.45 * falloff);
+          m.ty = dy * m.strength * (0.55 + 0.45 * falloff);
+        } else {
+          m.tx = 0;
+          m.ty = 0;
+        }
+      });
+    }
+
+    function updateAmbientColors(x, y) {
+      if (!ambientLightEnabled) return;
+      const ratioX = Math.min(1, Math.max(0, x / Math.max(1, window.innerWidth)));
+      const ratioY = Math.min(1, Math.max(0, y / Math.max(1, window.innerHeight)));
+      const baseHue = Math.round((ratioX * 220 + ratioY * 140 + hueShift) % 360);
+      const hue2 = (baseHue + 68) % 360;
+      const hue3 = (baseHue + 145) % 360;
+
+      document.documentElement.style.setProperty("--spot-hue-1", `${baseHue}deg`);
+      document.documentElement.style.setProperty("--spot-hue-2", `${hue2}deg`);
+      document.documentElement.style.setProperty("--spot-hue-3", `${hue3}deg`);
+    }
+
+    window.addEventListener("mousemove", (e) => {
+      const now = performance.now();
+      const dt = Math.max(8, now - lastMoveTime);
+      const prevX = targetX;
+      const prevY = targetY;
+      targetX = e.clientX;
+      targetY = e.clientY;
+      const instVx = ((targetX - prevX) / dt) * 16.67;
+      const instVy = ((targetY - prevY) / dt) * 16.67;
+      smoothVx = smoothVx * 0.55 + instVx * 0.45;
+      smoothVy = smoothVy * 0.55 + instVy * 0.45;
+      lastMoveTime = now;
+
+      const speed = Math.hypot(targetX - prevX, targetY - prevY);
+      hueShift = (hueShift + Math.min(8, speed * 0.14)) % 360;
+      updateAmbientColors(targetX, targetY);
+
+      if (cursorEnabled) {
+        dotDirty = true;
+        updateMagneticTargets(targetX, targetY);
+      }
+      sendCursor(targetX / window.innerWidth, targetY / window.innerHeight);
+    }, { passive: true });
+
+    window.addEventListener("mouseleave", () => {
+      smoothVx = 0;
+      smoothVy = 0;
+      magneticItems.forEach((m) => {
+        m.tx = 0;
+        m.ty = 0;
+      });
+    });
+
+    let lastFrameTime = performance.now();
+    let fpsFrames = 0;
+    let fpsTimer = lastFrameTime;
+
+    function tick(now) {
+      const dtMs = Math.min(now - lastFrameTime, 50);
+      lastFrameTime = now;
+      const frameRatio = dtMs / 16.6667;
+      const effectiveLerp = 1 - Math.pow(1 - lerpFactor, frameRatio);
+      const scaleLerp = 1 - Math.pow(1 - 0.25, frameRatio);
+      const magnetLerp = 1 - Math.pow(1 - 0.18, frameRatio);
+      const haloLerp = 1 - Math.pow(1 - 0.08, frameRatio);
+
+      smoothVx *= Math.pow(0.84, frameRatio);
+      smoothVy *= Math.pow(0.84, frameRatio);
+
+      if (cursorEnabled) {
+        if (dotDirty) {
+          dot.style.transform = `translate3d(${targetX}px, ${targetY}px, 0) translate(-50%, -50%)`;
+          dotDirty = false;
+        }
+
+        ringX += (targetX - ringX) * effectiveLerp;
+        ringY += (targetY - ringY) * effectiveLerp;
+        currentScale += (targetScale - currentScale) * scaleLerp;
+
+        ring.style.transform =
+          `translate3d(${ringX.toFixed(2)}px, ${ringY.toFixed(2)}px, 0) translate(-50%, -50%) scale(${currentScale.toFixed(3)})`;
+      }
+
+      updateAndDrawElementalFx(now, frameRatio);
+
+      if (ambientLightEnabled && cursorEnabled) {
+        haloX += (targetX - haloX) * haloLerp;
+        haloY += (targetY - haloY) * haloLerp;
+        spotScale += (targetSpotScale - spotScale) * scaleLerp;
+        if (spotCore) {
+          spotCore.style.transform =
+            `translate3d(${targetX.toFixed(1)}px, ${targetY.toFixed(1)}px, 0) translate(-50%, -50%) scale(${spotScale.toFixed(3)})`;
+        }
+        if (spotHalo) {
+          spotHalo.style.transform =
+            `translate3d(${haloX.toFixed(1)}px, ${haloY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        }
+      }
+
+      for (let i = 0; i < magneticItems.length; i++) {
+        const m = magneticItems[i];
+        const nextX = m.x + (m.tx - m.x) * magnetLerp;
+        const nextY = m.y + (m.ty - m.y) * magnetLerp;
+        if (Math.abs(nextX - m.x) > 0.02 || Math.abs(nextY - m.y) > 0.02 || Math.abs(m.x) > 0.02) {
+          m.x = nextX;
+          m.y = nextY;
+          m.el.style.transform = `translate3d(${m.x.toFixed(2)}px, ${m.y.toFixed(2)}px, 0)`;
+        }
+      }
+
+      fpsFrames++;
+      if (now - fpsTimer >= 500) {
+        const currentFps = Math.min(60, Math.round((fpsFrames * 1000) / (now - fpsTimer)));
+        fpsReadout.textContent = `${currentFps} FPS`;
+        fpsFrames = 0;
+        fpsTimer = now;
+      }
+
+      requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+
+    // مزامنة شريط Lerp بين الفوتر واللوحة الجانبية
+    const lerpInput = document.getElementById("lerpInput");
+    const lerpReadout = document.getElementById("lerpReadout");
+    const drawerLerpRange = document.getElementById("drawerLerpRange");
+    const drawerLerpValue = document.getElementById("drawerLerpValue");
+
+    function setLerpValue(val) {
+      lerpFactor = Math.min(0.4, Math.max(0.05, parseFloat(val)));
+      const formatted = lerpFactor.toFixed(2);
+      if (lerpInput) lerpInput.value = formatted;
+      if (lerpReadout) lerpReadout.textContent = formatted;
+      if (drawerLerpRange) drawerLerpRange.value = formatted;
+      if (drawerLerpValue) drawerLerpValue.textContent = formatted;
+    }
+
+    lerpInput?.addEventListener("input", (e) => setLerpValue(e.target.value));
+    drawerLerpRange?.addEventListener("input", (e) => setLerpValue(e.target.value));
+
+    const toggleFireWater = document.getElementById("toggleFireWater");
+    toggleFireWater?.addEventListener("click", () => {
+      fireWaterEnabled = !fireWaterEnabled;
+      toggleFireWater.classList.toggle("active", fireWaterEnabled);
+      toggleFireWater.setAttribute("aria-pressed", String(fireWaterEnabled));
+      fxCanvas?.classList.toggle("is-hidden", !fireWaterEnabled);
+    });
+
+    const toggleAmbientLight = document.getElementById("toggleAmbientLight");
+    toggleAmbientLight?.addEventListener("click", () => {
+      ambientLightEnabled = !ambientLightEnabled;
+      toggleAmbientLight.classList.toggle("active", ambientLightEnabled);
+      toggleAmbientLight.setAttribute("aria-pressed", String(ambientLightEnabled));
+      mouseAmbientLight?.classList.toggle("is-hidden", !ambientLightEnabled);
+    });
+
+    const remoteLayer = document.getElementById("remote-layer");
+    const toggleRemoteCursors = document.getElementById("toggleRemoteCursors");
+    toggleRemoteCursors?.addEventListener("click", () => {
+      remoteCursorsVisible = !remoteCursorsVisible;
+      toggleRemoteCursors.classList.toggle("active", remoteCursorsVisible);
+      toggleRemoteCursors.setAttribute("aria-pressed", String(remoteCursorsVisible));
+      remoteLayer.style.display = remoteCursorsVisible ? "" : "none";
+    });
+
+    const toggleMagneticBtn = document.getElementById("toggleMagneticBtn");
+    toggleMagneticBtn?.addEventListener("click", () => {
+      magneticEnabled = !magneticEnabled;
+      toggleMagneticBtn.classList.toggle("active", magneticEnabled);
+      toggleMagneticBtn.setAttribute("aria-pressed", String(magneticEnabled));
+      if (!magneticEnabled) {
+        magneticItems.forEach((m) => {
+          m.tx = 0;
+          m.ty = 0;
+        });
+      }
+    });
+
+    function clearCursorStates() {
+      ring.classList.remove("active-btn", "active-card", "active-blend");
+      dot.classList.remove("active-btn", "active-card", "active-blend");
+      targetSpotScale = 1;
+    }
+
+    document.querySelectorAll("[data-kind='btn']").forEach((btn) => {
+      btn.addEventListener("mouseenter", () => {
+        if (!cursorEnabled) return;
+        clearCursorStates();
+        ring.classList.add("active-btn");
+        dot.classList.add("active-btn");
+        hueShift = (hueShift + 35) % 360;
+        targetSpotScale = 1.18;
+      });
+      btn.addEventListener("mouseleave", () => {
+        clearCursorStates();
+      });
+    });
+
+    document.querySelectorAll("[data-kind='card']").forEach((card) => {
+      card.addEventListener("mouseenter", () => {
+        if (!cursorEnabled) return;
+        clearCursorStates();
+        ringLabel.textContent = card.dataset.tag || "معاينة";
+        ring.classList.add("active-card");
+        dot.classList.add("active-card");
+        hueShift = (hueShift + 55) % 360;
+        targetSpotScale = 1.24;
+      });
+      card.addEventListener("mouseleave", () => {
+        clearCursorStates();
+      });
+    });
+
+    document.querySelectorAll("[data-kind='blend']").forEach((el) => {
+      el.addEventListener("mouseenter", () => {
+        if (!cursorEnabled) return;
+        clearCursorStates();
+        ring.classList.add("active-blend");
+        dot.classList.add("active-blend");
+        hueShift = (hueShift + 85) % 360;
+        targetSpotScale = 1.3;
+      });
+      el.addEventListener("mouseleave", () => {
+        clearCursorStates();
+      });
+    });
+
+    document.getElementById("contactBtn")?.addEventListener("click", () => {
+      showToast("متاح للمشاريع — يمكنك التواصل عبر hello@portfolio.example");
+    });
+
+    const clicksRef = ref(db, "stats/totalClicks");
+
+    window.addEventListener("mousedown", () => {
+      if (cursorEnabled) {
+        targetScale = 0.84;
+        targetSpotScale = 1.38;
+        hueShift = (hueShift + 45) % 360;
+        updateAmbientColors(targetX, targetY);
+        if (fireWaterEnabled) {
+          for (let i = 0; i < 10; i++) {
+            spawnFireParticle(auraX + 10, auraY, 5.5, -2.2, 1.45);
+            spawnWaterParticle(auraX - 10, auraY, -5.5, 1.8, 1.45);
+          }
+        }
+      }
+      runTransaction(clicksRef, (val) => (val || 0) + 1).catch(() => {});
+    });
+
+    window.addEventListener("mouseup", () => {
+      targetScale = 1;
+      targetSpotScale = 1;
+    });
+
+    onValue(clicksRef, (snap) => {
+      const total = snap.val() || 0;
+      document.getElementById("clickCount").textContent = total;
+      const drawerClicks = document.getElementById("drawerClicksStatus");
+      if (drawerClicks) drawerClicks.textContent = total;
+      const igClicks = document.getElementById("igClicksNum");
+      if (igClicks) igClicks.textContent = total;
+    });
+
+    const cursorRef = ref(db, `cursors/${uid}`);
+    const cursorsListRef = ref(db, "cursors");
+    const connectedRef = ref(db, ".info/connected");
+    const islandStatusDot = document.getElementById("islandStatusDot");
+
+    onValue(connectedRef, (snap) => {
+      const stateEl = document.getElementById("dbState");
+      const drawerStatus = document.getElementById("drawerDbStatus");
+      if (snap.val() === true) {
+        stateEl.textContent = "متصل";
+        if (drawerStatus) drawerStatus.textContent = "متصل";
+        if (islandStatusDot) islandStatusDot.style.background = "#10b981";
+        onDisconnect(cursorRef).remove();
+        set(cursorRef, { name: myName, color: myColor, x: 0.5, y: 0.5, ts: serverTimestamp() });
+      } else {
+        stateEl.textContent = "غير متصل";
+        if (drawerStatus) drawerStatus.textContent = "غير متصل";
+        if (islandStatusDot) islandStatusDot.style.background = "#f59e0b";
+      }
+    });
+
+    let lastBroadcast = 0;
+    function sendCursor(nx, ny) {
+      const now = performance.now();
+      if (now - lastBroadcast < 50) return;
+      lastBroadcast = now;
+      set(cursorRef, {
+        name: myName,
+        color: myColor,
+        x: Number(nx.toFixed(4)),
+        y: Number(ny.toFixed(4)),
+        ts: serverTimestamp()
+      }).catch(() => {});
+    }
+
+    onValue(cursorsListRef, (snap) => {
+      const map = snap.val() || {};
+      const keys = Object.keys(map);
+      const online = Math.max(1, keys.length);
+      document.getElementById("onlineCount").textContent = online;
+      const igOnline = document.getElementById("igOnlineNum");
+      if (igOnline) igOnline.textContent = online;
+
+      Array.from(remoteLayer.children).forEach((node) => {
+        if (!map[node.dataset.id]) node.remove();
+      });
+
+      keys.forEach((id) => {
+        if (id === uid) return;
+        const item = map[id];
+        let el = remoteLayer.querySelector(`[data-id="${id}"]`);
+        if (!el) {
+          el = document.createElement("div");
+          el.className = "remote-item";
+          el.dataset.id = id;
+          const dotEl = document.createElement("div");
+          dotEl.className = "remote-dot";
+          const lblEl = document.createElement("div");
+          lblEl.className = "remote-label";
+          el.append(dotEl, lblEl);
+          remoteLayer.appendChild(el);
+        }
+        const x = (item.x ?? 0.5) * window.innerWidth;
+        const y = (item.y ?? 0.5) * window.innerHeight;
+        const col = item.color || "#a855f7";
+        el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+        el.querySelector(".remote-dot").style.background = col;
+        const lbl = el.querySelector(".remote-label");
+        lbl.style.background = col;
+        lbl.textContent = item.name || "مستخدم";
+      });
+    });
+  </script>
+</body>
+</html>
